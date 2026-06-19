@@ -1,0 +1,38 @@
+name: Daily AI Infra Briefing
+
+on:
+  schedule:
+    - cron: '0 14 * * *'   # 7:00 AM PDT (UTC-7) / 6:00 AM PST (UTC-8)
+  workflow_dispatch:         # Manual trigger — useful for testing
+
+jobs:
+  briefing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install Playwright + Chromium
+        run: |
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Run briefing
+        env:
+          ANTHROPIC_API_KEY:            ${{ secrets.ANTHROPIC_API_KEY }}
+          EXA_API_KEY:                  ${{ secrets.EXA_API_KEY }}
+          GOOGLE_SERVICE_ACCOUNT_JSON:  ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_DRIVE_FOLDER_ID:       ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
+          NTFY_TOPIC:                   ${{ secrets.NTFY_TOPIC }}
+        run: python briefing.py
